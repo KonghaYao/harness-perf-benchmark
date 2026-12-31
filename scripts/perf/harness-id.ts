@@ -46,6 +46,7 @@ export const DISPLAY_NAMES: Readonly<Record<string, string>> = {
     "qwen-code": "Qwen Code",
     ccode: "ccode",
     grok: "Grok Build",
+    lyzbot: "lyzbot",
 };
 
 /** 展示名：认识的给规范写法，不认识的原样用 id。 */
