@@ -127,6 +127,7 @@ on the same footing.
 | ccode (`ccode-cli`) | [MoyaMryia/ccode](https://github.com/MoyaMryia/ccode) | OpenAI Chat Completions | Isolated `CCODE_SESSION_DIR`, provider from environment variables (`CCODE_API_BASE` / `_API_KEY` / `_MODEL`), `--write --auto-approve -p` headless mode |
 | GitHub Copilot CLI | [github/copilot-cli](https://github.com/github/copilot-cli) | OpenAI Chat Completions | Isolated `COPILOT_HOME`, offline mode, and BYOK provider environment |
 | Grok Build (`grok`) | [xai-org/grok-build](https://github.com/xai-org/grok-build) | OpenAI Chat Completions | Isolated `GROK_HOME` and `HOME`, generated `[model.llm-mock]` in `config.toml`, `-p` headless mode with `--yolo` |
+| lyzbot | [linyize/lyzbot](https://github.com/linyize/lyzbot) | OpenAI Chat Completions | Isolated `LYZBOT_HOME`, generated `config.toml` (explicit `context_tokens`/`tier`/`max_steps`) and a minimal `terminal` tool |
 
 Each harness runs in its own playground sandbox. The mock protocol adapter and tool schema match the harness under test; this avoids treating unsupported tool names or protocol mismatches as performance data. Credentials are placeholders — the mock does not validate them, so no real key is ever involved.
 
@@ -252,6 +253,13 @@ bun run scripts/perf/gen-long-run.ts \
   --tool run_terminal_command \
   --args command+description \
   --out data/scenarios/long-run-grok.json
+
+# lyzbot: shell tool is `terminal` + {command} (same shape as Hermes); with context_tokens=200000
+# set in the sandbox config there is no title/compaction request — 100 turns cover 100 tool rounds
+bun run scripts/perf/gen-long-run.ts \
+  --turns 100 \
+  --tool terminal \
+  --out data/scenarios/long-run-lyzbot.json
 ```
 
 # GitHub Copilot CLI
@@ -280,6 +288,7 @@ cd playground/kimi         && bun perf-demo.ts --exhausted stop --timeout-ms 600
 cd playground/qwen-code    && bun perf-demo.ts --exhausted stop --timeout-ms 600000
 cd playground/copilot      && bun perf-demo.ts --exhausted stop --timeout-ms 600000
 cd playground/grok         && bun perf-demo.ts --exhausted stop --timeout-ms 600000
+cd playground/lyzbot      && bun perf-demo.ts --exhausted stop --timeout-ms 600000
 # cd playground/opencode  && bun perf-demo.ts --exhausted stop --timeout-ms 600000   # OpenCode v1: kept for reproduction
 ```
 

@@ -17,7 +17,7 @@
 #     静默退到 ps（CPU 读数分辨率约 60ms、child_cpu_pct 恒为 0），CU 会偏低且页面上看不出异常；
 #     真要换就显式传 runner=ubuntu-latest，并知道自己在读一份下界。runner 上跑出来的数字
 #     与开发机不是一个批次——跨批次只比 CU，别比分数、别比绝对时长（见 docs/perf-compare.md）。
-#   - 十六家串行、每家 repeats 次，图表取端到端时长居中的那一次（gen-chart-data --window）。
+#   - 十七家串行、每家 repeats 次，图表取端到端时长居中的那一次（gen-chart-data --window）。
 #   - opencode **v1** 已退出排名，这里不装、不跑；v2 是另一家（npm 包 `@opencode/cli`，bin 名
 #     `opencode2`），在排名里，沙盒是 playground/opencode2。两者同名不同代，别混。
 #   - peri 走 GitHub release。Antigravity CLI（agy）、Hermes Agent（hermes）、Kimi Code CLI
@@ -76,7 +76,7 @@ concurrency:
 
 jobs:
   bench-and-publish:
-    # 整批 48 次运行（十六家 × 3），慢的机器上要几十分钟；给足上限，超了就是真卡住了。
+    # 整批 51 次运行（十七家 × 3），慢的机器上要几十分钟；给足上限，超了就是真卡住了。
     timeout-minutes: 150
     runs-on: ${{ github.event.inputs.runner || 'macos-latest' }}
     environment:
@@ -330,10 +330,28 @@ jobs:
           "$HOME/.grok/bin/grok" --version
           echo "${HOME}/.grok/bin" >> "${GITHUB_PATH}"
 
+      # lyzbot（linyize/lyzbot，Rust agent harness）：GitHub release 的 macos-universal zip，
+      # 解包后把 lyzbot 二进制放进 ~/.local/bin（路径钉版本，与 playground 的实测对齐）。
+      # 沙盒（LYZBOT_HOME、config.toml、最小 terminal 工具、死代理）由 playground/lyzbot/
+      # perf-demo.ts 在起 harness 时注入，这里只需要一个能跑的 lyzbot。
+      - name: 装 lyzbot（GitHub release zip，装到 ~/.local/bin）
+        if: steps.decide.outputs.bench == '1'
+        run: |
+          set -euo pipefail
+          ver=0.6.3
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o /tmp/lyzbot.zip \
+            "https://github.com/linyize/lyzbot/releases/download/v${ver}/lyzbot-macos-universal-${ver}.zip"
+          rm -rf /tmp/lyzbot-rel && unzip -o -q /tmp/lyzbot.zip -d /tmp/lyzbot-rel
+          bin=$(find /tmp/lyzbot-rel -type f -name lyzbot | head -1)
+          install -m755 "$bin" "$HOME/.local/bin/lyzbot"
+          "$HOME/.local/bin/lyzbot" --version
+          echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
+
       - name: 报一下装到了什么版本
         if: steps.decide.outputs.bench == '1'
         run: |
-          for bin in peri agy claude codex pi copilot dsh mcode opencode2 hermes cline kimi qwen ccode-cli grok; do
+          for bin in peri agy claude codex pi copilot dsh mcode opencode2 hermes cline kimi qwen ccode-cli grok lyzbot; do
             printf '%-8s %s\n' "${bin}" "$(command -v "${bin}" || echo '（不在 PATH 里）')"
           done
           peri --version || true
@@ -416,8 +434,13 @@ jobs:
           # 开局一条 session_title 请求吃掉一条，100×4KB 在 context_window=1000000 下不压缩，故 +1。
           gen --turns "$((TURNS + 1))" --tool run_terminal_command --args command+description \
             --out data/scenarios/long-run-grok.json
+          # lyzbot：shell 工具叫 terminal、参数 {command}（与 hermes 同形）；沙盒 config 显式设
+          # context_tokens=200000 / tier=standard / max_steps=400，绕开「本地端点 → weak 档」推断，
+          # 100 轮实测 101 请求（1 初始 + 100 工具轮），无标题/压缩请求，故轮数不用加。
+          gen --turns "${TURNS}" --tool terminal \
+            --out data/scenarios/long-run-lyzbot.json
 
-      - name: 跑批次（十六家串行，每家 repeats 次）
+      - name: 跑批次（十七家串行，每家 repeats 次）
         if: steps.decide.outputs.bench == '1'
         env:
           REPEATS: ${{ github.event.inputs.repeats || '3' }}
@@ -439,7 +462,7 @@ jobs:
             return 0
           }
           for round in $(seq 1 "${REPEATS}"); do
-            for harness in peri claude-code codex pi copilot deepseek minimax-code antigravity opencode2 hermes cline zcode kimi qwen-code ccode grok; do
+            for harness in peri claude-code codex pi copilot deepseek minimax-code antigravity opencode2 hermes cline zcode kimi qwen-code ccode grok lyzbot; do
               echo "::group::第 ${round} 轮 · ${harness}"
               run_one "${harness}"
               echo "::endgroup::"

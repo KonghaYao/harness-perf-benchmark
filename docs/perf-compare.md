@@ -857,4 +857,22 @@ Chart.js 先试 unpkg 的 CDN（`chart.js@4`）**2s 超时**，拿不到就换�
 （`last=user:"Write an ultra-short dashboard line…"`）。`context_window = 1000000` 下末次工具请求
 `messages=204`，没有压缩。所以剧本是 `--turns 101`（103 条）。
 
-要并入榜单得整批重跑。CI 已经会装 `grok` 1.0.41、生成 `long-run-grok.json` 并把它算进十六家里。
+要并入榜单得整批重跑。CI 已经会装 `grok` 1.0.41、生成 `long-run-grok.json` 并把它算进十七家里。
+
+## lyzbot（`lyzbot`）：已接入，**尚未并入批次**
+
+> 2027-01-01（`--label lyzbot-probe`，Linux x86_64 开发机，ps 采样后端——CPU 读数恒 0，
+> 下面只有请求数/时长分段/RSS 可读；CU 与 macOS rusage 批次不可比，等 CI 批次出数）。
+
+`lyzbot`（Rust agent harness，v0.6.3，GitHub release 的 `lyzbot-macos-universal` 包，
+解包后是单文件二进制、Python 3 只给工具脚本用）是接入的第 17 家，走 **OpenAI Chat Completions**，
+命令 `lyzbot chat <prompt>`。隔离靠 **`LYZBOT_HOME`**（沙盒 `.lyzbot/` 里放 `config.toml`、
+最小 `terminal` 工具、会话库）；沙盒 config 显式写 `context_tokens = 200000`、`tier = "standard"`、
+`max_steps = 400`——`api_base` 指 127.0.0.1 时 lyzbot 会默认按「本地小模型」落 weak 档
+（max_steps 16 / 预算 12k / 历史 20 条，会频繁压缩），三个键把它按回 standard，测的才是无约束的长跑。
+
+消费规律：**102 条请求 = 1 条初始 + 100 个工具轮 + 1 条收尾**，没有标题生成、压缩或收尾后请求
+（末条 `messages=210` 无压缩）。所以剧本是 `--turns 100`。三次本地探测（端到端 2.9s / 5.0s / 5.1s）：
+RSS 均值 15.9~16.0MB、峰值 16.8~17.3MB、`procs` 恒 1；ps 采样后端下 CPU 读数恒 0 不可比。
+
+要并入榜单得整批重跑。CI 已经会装 `lyzbot` 0.6.3、生成 `long-run-lyzbot.json` 并把它算进十七家里。

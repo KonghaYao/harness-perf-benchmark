@@ -128,6 +128,9 @@ bun run scripts/perf/gen-long-run.ts --turns 100 --tool bash \
 bun run scripts/perf/gen-long-run.ts --turns 101 --tool run_terminal_command --args command+description \
   --out data/scenarios/long-run-grok.json  # grok：run_terminal_command + {command, description}；103 条 = 101 轮 + 2 条收尾 → 100 个工具轮（标题吃掉一条，空白收尾给 dashboard 请求）
 
+bun run scripts/perf/gen-long-run.ts --turns 100 --tool terminal \
+  --out data/scenarios/long-run-lyzbot.json  # lyzbot：terminal + {command}；沙盒 config 设 context_tokens=200000/tier=standard/max_steps=400，无标题/压缩请求，100 轮 = 100 个工具轮
+
 cd playground/peri && bun perf-demo.ts --exhausted stop --timeout-ms 1200000
 ```
 
@@ -350,6 +353,7 @@ cd playground/cline       && bun perf-demo.ts       # Cline（`npm i -g cline`�
 cd playground/kimi        && bun perf-demo.ts       # Kimi Code CLI（官方 install.sh 装 ~/.kimi-code/bin）压测
 cd playground/ccode       && bun perf-demo.ts       # ccode（本仓库 make ccode-cli 的产物放进 PATH）压测
 cd playground/grok        && bun perf-demo.ts       # Grok Build（官方 install.sh 装 ~/.grok/bin）压测
+cd playground/lyzbot      && bun perf-demo.ts       # lyzbot（Rust agent harness，release 二进制放 ~/.local/bin）压测
 bun run scripts/perf/verify.ts                      # 采样口径验证实验
 bun test                                            # 全部测试
 bun run typecheck                                   # tsc --noEmit（含 scripts/ 与 playground/）
